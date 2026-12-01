@@ -71,9 +71,43 @@ test('a stamped image render still carries the real schedule content', () => {
 
 test('the PNG download asks for the stamp; the screen preview does not', () => {
   const s = read('calendar-editor.js');
-  const download = s.slice(s.indexOf("$('download-png').addEventListener"));
-  assert.match(download, /V\.render\([^)]*\{\.\.\.view,template:'calendar',format:'dual'\},\{stampDraft:true\}\)/,
+  const download = s.slice(s.indexOf('async function downloadPng'));
+  assert.match(download, /V\.render\([^)]*\{\.\.\.view,template:'calendar'\},\{stampDraft:true\}\)/,
     'the PNG export must request the incomplete-month stamp');
+  assert.ok(s.includes("$('download-png').addEventListener('click',()=>downloadPng("),
+    'the cloud-panel PNG button must use the same export');
   const draw = s.slice(s.indexOf('function drawPoster()'), s.indexOf('function refreshAll()'));
   assert.ok(!draw.includes('stampDraft'), 'the on-screen preview must not be re-worded');
+});
+
+test('export names are distinct per output and carry the month', () => {
+  const names = [
+    V.exportName({ template: 'calendar', format: 'a4', clinicId: 'jin' }, '2026-12', META),
+    V.exportName({ template: 'calendar', format: 'a4', clinicId: 'yi' }, '2026-12', META),
+    V.exportName({ template: 'calendar', format: 'dual', clinicId: 'jin', topClinicId: 'jin' }, '2026-12', META),
+    V.exportName({ template: 'calendar', format: 'dual', clinicId: 'jin', topClinicId: 'yi' }, '2026-12', META),
+  ];
+  assert.deepEqual(names, ['晉安單十二月', '毅安單十二月', '雙院晉安上十二月', '雙院毅安上十二月']);
+  assert.equal(new Set(names).size, 4);
+  assert.equal(V.exportName({ template: 'calendar', format: 'a4', clinicId: 'jin' }, '2026-01', META), '晉安單一月');
+  assert.throws(() => V.exportName({ template: 'calendar', format: 'a4', clinicId: 'jin' }, '2026-13', META), /INVALID_MONTH/);
+});
+
+test('print sets the document title to the export name and restores it afterwards', () => {
+  const s = read('calendar-editor.js');
+  assert.match(s, /function setPrintTitle\(\)\{try\{document\.title=V\.exportName\(/);
+  assert.match(s, /listen\('beforeprint',\(\)=>\{setPrintTitle\(\);/);
+  assert.match(s, /listen\('afterprint',\(\)=>\{document\.title=baseTitle;drawPoster\(\)\}\)/);
+});
+
+test('export name works for the initial view that has no explicit top clinic', () => {
+  assert.equal(V.exportName({ template: 'calendar', format: 'dual', clinicId: 'jin' }, '2026-12', META), '雙院晉安上十二月');
+});
+
+test('PNG file name is fixed before any await so a selection change cannot mislabel the image', () => {
+  const s = read('calendar-editor.js');
+  const body = s.slice(s.indexOf('async function downloadPng'));
+  const nameAt = body.indexOf('const name=V.exportName(');
+  assert.ok(nameAt > 0 && nameAt < body.indexOf('await '), 'name must be snapshotted before the first await');
+  assert.ok(body.includes("link.download=name+'.png'"));
 });

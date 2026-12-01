@@ -11,4 +11,6 @@ function shortName(meta,id){const known={jin:'晉安',yi:'毅安'};if(known[id])
 // File / PDF title: 晉安單十二月、毅安單十二月、雙院晉安上十二月、雙院毅安上十二月. Always derived from the
 // selected output format so different outputs never share (and overwrite) one file name.
 function exportName(view,month,meta){const v=setView(view,{},meta),n=MONTH_ZH[Number(String(month).slice(5))-1];if(!n)throw Error('INVALID_MONTH');return v.format==='a4'?shortName(meta,v.clinicId)+'單'+n+'月':'雙院'+shortName(meta,v.topClinicId)+'上'+n+'月'}
-const api={setView,render,renderPrint,exportName};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.TimetableView=api;})(typeof globalThis!=='undefined'?globalThis:window);
+// Website image: always the A4-portrait two-clinic sheet (the print layout), upper clinic first.
+function webExportName(view,month,meta){const v=setView({...view,format:'dual'},{},meta),n=MONTH_ZH[Number(String(month).slice(5))-1];if(!n)throw Error('INVALID_MONTH');return '官網雙院'+shortName(meta,v.topClinicId)+'上'+n+'月'}
+const api={setView,render,renderPrint,exportName,webExportName};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.TimetableView=api;})(typeof globalThis!=='undefined'?globalThis:window);

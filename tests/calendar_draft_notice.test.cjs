@@ -103,3 +103,11 @@ test('print sets the document title to the export name and restores it afterward
 test('export name works for the initial view that has no explicit top clinic', () => {
   assert.equal(V.exportName({ template: 'calendar', format: 'dual', clinicId: 'jin' }, '2026-12', META), '雙院晉安上十二月');
 });
+
+test('PNG file name is fixed before any await so a selection change cannot mislabel the image', () => {
+  const s = read('calendar-editor.js');
+  const body = s.slice(s.indexOf('async function downloadPng'));
+  const nameAt = body.indexOf('const name=V.exportName(');
+  assert.ok(nameAt > 0 && nameAt < body.indexOf('await '), 'name must be snapshotted before the first await');
+  assert.ok(body.includes("link.download=name+'.png'"));
+});

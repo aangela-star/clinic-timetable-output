@@ -78,7 +78,7 @@ test('editor performs a startup cloud read, gated to the authenticated editor', 
   const bootBody = s.slice(s.indexOf('async function bootCloudRead()'), s.indexOf('if(!preview)bootCloudRead()'));
   assert.ok(!/(^|[^t])busy=true/.test(bootBody.replace(/bootBusy=true/g, '')),
     'the boot read must not set the operator-action busy flag');
-  assert.match(s, /window\.calendarCanLeave=\(\)=>!busy&&guardSwitch\(\)/,
+  assert.match(s, /window\.calendarCanLeave=\(\)=>!busy&&!websitePublisher\?\.isBusy\(\)&&guardSwitch\(\)/,
     'leaving must only be blocked by an operator cloud action, never by the startup read');
   assert.match(s, /listen\('beforeunload',e=>\{if\(dirty\|\|busy\)/,
     'the unsaved-work dialog must only be armed by real unsaved work or an operator action');
@@ -152,7 +152,7 @@ test('startup read is bounded by a timeout so the editor never stays locked', ()
   assert.match(s, /finally\{clearTimeout\(timer\);bootTimer=null;bootControl=null;bootBusy=false;/,
     'the boot flag and the timer must always be released');
   // Teardown must not leave the abort timer pending or the request in flight.
-  assert.match(s, /closed=true;if\(bootTimer\)clearTimeout\(bootTimer\);bootTimer=null;if\(bootControl\)bootControl\.abort\(\)/);
+  assert.match(s, /closed=true;websitePublisher\?\.destroy\(\);if\(bootTimer\)clearTimeout\(bootTimer\);bootTimer=null;if\(bootControl\)bootControl\.abort\(\)/);
   assert.match(s, /CLOUD_TIMEOUT/, 'an aborted read must be reported as a timeout, not as offline');
 });
 

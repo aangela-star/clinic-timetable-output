@@ -51,15 +51,14 @@ test('an incomplete month keeps the non-official stamp on the website image', ()
   assert.ok(r.clinics.includes('列印草稿：含未公布或待確認，非正式公告'));
 });
 
-test('the editor wires the website PNG button to the print layout, name fixed before any await', () => {
-  const s = read('calendar-editor.js'), t = read('calendar-template.js');
-  assert.ok(t.includes('id=\\"download-png-web\\"'));
+test('the editor downloads the shared immutable website snapshot', () => {
+  const s=read('calendar-editor.js'),t=read('calendar-template.js');
+  assert.ok(t.includes('download-png-web'));
   assert.ok(s.includes("$('download-png-web').addEventListener('click',()=>downloadWebPng("));
-  const body = s.slice(s.indexOf('async function downloadWebPng'), s.indexOf("$('download-png').addEventListener"));
-  assert.match(body, /V\.renderPrint\(state,currentMonth,META,M,P,wv\)/);
-  assert.match(body, /wv=\{\.\.\.view,format:'dual'\}/);
-  const nameAt = body.indexOf('const name=V.webExportName(');
-  assert.ok(nameAt > 0 && nameAt < body.indexOf('await '), 'name must be snapshotted before the first await');
-  assert.ok(body.includes("link.download=name+'.png'"));
-  assert.ok(body.includes('尚未發布'), 'must say it is downloaded, not published');
+  assert.match(s,/CalendarExport\.websiteSnapshot\(\{state,month:currentMonth,view/);
+  const body=s.slice(s.indexOf('async function downloadWebPng'),s.indexOf("$('download-png').addEventListener"));
+  assert.ok(body.indexOf('snapshot=websiteSnapshot()')<body.indexOf('await '));
+  assert.ok(body.includes('await CalendarExport.png(snapshot)'));
+  assert.ok(body.includes("link.download=snapshot.name+'.png'"));
+  assert.ok(body.includes('尚未發布'));
 });

@@ -279,6 +279,6 @@ test('the passwordless preview never reads the cloud', async () => {
   await h.settle();
   assert.deepEqual(h.requests, []);
   assert.equal(h.el('cloud-load').disabled, true);
-  assert.match(h.text('cloud-status'), /預覽版|免密碼/);
+  assert.match(h.text('cloud-status'), /本機模式/);
   h.destroy();
 });

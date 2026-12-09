@@ -13,7 +13,7 @@ function setup() {
   calls.push({url,method:options.method});
   if(options.method==='GET')return new Response(url===pageUrl?state.html:await store.bytes((await store.call('pointer')).blobId),{headers:{'Content-Type':url===pageUrl?'text/html':'image/png'}});
   const b=JSON.parse(options.body);assert.equal(b.secret,'synthetic-only-secret');assert.equal(options.redirect,'follow');assert.ok(options.signal);
-  if(b.action==='load')return Response.json({ok:true,found:true,month:b.month,schemaVersion:1,data});
+  if(b.action==='loadReadOnly')return Response.json({ok:true,readOnly:true,found:true,month:b.month,schemaVersion:1,data});
   const result=b.op==='blob'?{base64:(await store.bytes(b.input.blobId)).toString('base64')}:await store.call(b.op,b.input);
   if(b.op==='confirm'&&state.drop)throw Error('SYNTHETIC dropped response');
   return Response.json({ok:true,result});

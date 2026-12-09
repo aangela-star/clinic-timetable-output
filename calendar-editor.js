@@ -78,7 +78,7 @@ async function remote(month,signal){const u=new URL(window.SCHEDULE_SAVE_LOAD_CO
  if(!r.ok||p.ok!==true)throw cloudFail(p.error==='READ_ONLY_LOAD_UNSUPPORTED'||p.error==='READ_ONLY_LOAD_UNVERIFIED'?p.error:'CLOUD_ERROR',p.message||p.error||'雲端讀取失敗（HTTP '+r.status+'）');return p}
 function fingerprint(p){return JSON.stringify([p.found,p.data||null,p.updatedAt||null])}
 function envelope(){const snapshot={...structuredClone(state),months:{[currentMonth]:structuredClone(state.months[currentMonth])}};return {title:currentMonth,note:'月曆版；儲存不等於發布',clinics:structuredClone(META.clinics),calendarVersion:1,calendar:{state:snapshot,currentMonth,view}}}
-async function cloudAction(load){if(preview){cloudStatus('預覽版免密碼：請使用本機草稿及 JSON 備份；如需跨設備，請按上方「雲端登入」。');return}if(busy)return;if(bootBusy){cloudStatus('開啟時的雲端讀取還在進行，請稍候再按。沒有送出任何資料。');return}if(!guardSwitch())return;busy=true;document.querySelector('.editor').inert=true;$('cloud-load').disabled=$('cloud-save').disabled=true;try{
+async function cloudAction(load){if(preview){cloudStatus('目前使用本機草稿及 JSON 備份；如需跨設備，請按上方「雲端登入」。');return}if(busy)return;if(bootBusy){cloudStatus('開啟時的雲端讀取還在進行，請稍候再按。沒有送出任何資料。');return}if(!guardSwitch())return;busy=true;document.querySelector('.editor').inert=true;$('cloud-load').disabled=$('cloud-save').disabled=true;try{
  const month=load?$('cloud-month').value:currentMonth;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw Error('請選有效月份');
  cloudStatus('正在核對雲端月份…');const p=await remote(month);backupCloud(month,p);
  if(load){
@@ -98,10 +98,20 @@ $('cloud-load').addEventListener('click',()=>cloudAction(true));$('cloud-save').
 // stampDraft: an incomplete month must leave this page marked as a draft. The PNG is a file that
 // gets forwarded, so it cannot rely on the on-screen banner the way the preview does.
 async function downloadPng(b){if(!guardSwitch())return;const a4=view.format==='a4',r=V.render(state,currentMonth,META,M,P,{...view,template:'calendar'},{stampDraft:true});if(r.fatal){report('請先處理衝突／超量，再下載。');return}const name=V.exportName(view,currentMonth,META);b.disabled=true;try{await document.fonts.ready;const w=a4?3508:2160,h=a4?2480:3840,svg=new DOMParser().parseFromString(r.clinics,'image/svg+xml').documentElement;svg.setAttribute('width',String(a4?3508:1080));svg.setAttribute('height',String(a4?2480:1920));const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));try{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 產生失敗');const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);report('已下載 '+w+' × '+h+' PNG（'+link.download+'），尚未發布。')}finally{URL.revokeObjectURL(url)}}catch(e){report('下載失敗：'+e.message)}finally{b.disabled=false}}
-async function downloadWebPng(b){if(!guardSwitch())return;const wv={...view,format:'dual'},r=V.renderPrint(state,currentMonth,META,M,P,wv);if(r.fatal){report('請先處理衝突／超量，再下載。');return}const name=V.webExportName(view,currentMonth,META);b.disabled=true;try{await document.fonts.ready;const svg=new DOMParser().parseFromString(r.clinics,'image/svg+xml').documentElement,vb=(svg.getAttribute('viewBox')||'').split(/\s+/).map(Number),w=2480,h=Math.round(w*vb[3]/vb[2]);if(!(vb.length===4&&vb[2]>0&&vb[3]>0))throw Error('版面尺寸不明');svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));try{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 產生失敗');const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);report('已下載官網用 '+w+' × '+h+' PNG（'+link.download+'），尚未發布。')}finally{URL.revokeObjectURL(url)}}catch(e){report('下載失敗：'+e.message)}finally{b.disabled=false}}
+function websiteSnapshot(){return CalendarExport.websiteSnapshot({state,month:currentMonth,view,meta:META,model:M,poster:P,renderer:V})}
+async function downloadWebPng(b){
+ if(!guardSwitch())return;
+ b.disabled=true;
+ try{
+  const snapshot=websiteSnapshot(),blob=await CalendarExport.png(snapshot);
+  const link=document.createElement('a'),url=URL.createObjectURL(blob);
+  link.href=url;link.download=snapshot.name+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  report('已下載官網用 '+snapshot.width+' × '+snapshot.height+' PNG（'+link.download+'），尚未發布。');
+ }catch(e){report(e.message==='LAYOUT_BLOCKED'?'請先處理衝突／超量，再下載。':'下載失敗：'+e.message)}finally{b.disabled=false}
+}
 $('download-png').addEventListener('click',()=>downloadPng($('download-png')));if($('download-png-current'))$('download-png-current').addEventListener('click',()=>downloadPng($('download-png-current')));if($('download-png-web'))$('download-png-web').addEventListener('click',()=>downloadWebPng($('download-png-web')));
 
-if(preview){for(const id of ['cloud-load','cloud-save','cloud-month'])$(id).disabled=true;cloudStatus('月曆預覽版免密碼：可編輯、儲存本機、備份 JSON、下載 PNG 及列印；如需跨設備，請按上方「雲端登入」。')}
+if(preview){for(const id of ['cloud-load','cloud-save','cloud-month'])$(id).disabled=true;cloudStatus('本機模式：可編輯、儲存本機、備份 JSON、下載 PNG 及列印；如需跨設備，請按上方「雲端登入」。')}
 
 // Startup cloud read. Authenticated editor only, never in preview, and strictly a READ: it issues
 // no POST and never auto-saves, locally or remotely.
@@ -161,9 +171,21 @@ async function bootCloudRead(){
 // Assigned BEFORE the startup read is kicked off: bootCloudRead() runs synchronously up to its
 // fetch, and the toolbar's 登出 ／ 雲端登入 buttons call window.calendarCanLeave?.(), so leaving
 // that window undefined made an early click do nothing at all.
-window.calendarCanLeave=()=>!busy&&guardSwitch();
+var websitePublisher=null;
+if(window.WebsitePublish){
+ const publishHost=document.createElement('div');document.querySelector('.editor').append(publishHost);
+ websitePublisher=WebsitePublish.mount({host:publishHost,preview,getSnapshot(topClinicId){
+  if(dirty||busy||bootBusy)throw Error('SAVE_REQUIRED');
+  const data=structuredClone(envelope());
+  const image=CalendarExport.websiteSnapshot({state:data.calendar.state,month:currentMonth,
+   view:{...view,topClinicId},meta:META,model:M,poster:P,renderer:V});
+  if(!image.complete)throw Error('SCHEDULE_INCOMPLETE');
+  return {data,image};
+ }});
+}
+window.calendarCanLeave=()=>!busy&&!websitePublisher?.isBusy()&&guardSwitch();
 if(!preview)bootCloudRead();
 // Teardown stops the startup read rather than letting it run to its timeout: the abort settles the
 // request now, and every apply step is additionally gated on `closed`.
-return ()=>{closed=true;if(bootTimer)clearTimeout(bootTimer);bootTimer=null;if(bootControl)bootControl.abort();manualRoot?.unmount();for(const [t,f] of subscriptions)window.removeEventListener(t,f);delete window.calendarCanLeave};
+return ()=>{closed=true;websitePublisher?.destroy();if(bootTimer)clearTimeout(bootTimer);bootTimer=null;if(bootControl)bootControl.abort();manualRoot?.unmount();for(const [t,f] of subscriptions)window.removeEventListener(t,f);delete window.calendarCanLeave};
 };

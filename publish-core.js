@@ -130,9 +130,21 @@
   }
   function savedScheduleEqual(editor, saved) {
     if (!editor || !saved) return false;
-    const facts = x => canonical({title:x.title, note:x.note, clinics:x.clinics});
-    return JSON.stringify(facts(editor)) === JSON.stringify(facts(saved));
+    // Calendar facts live in calendar.state, not in the legacy clinics metadata.
+    // Output selection is deliberately excluded: the same saved facts can be exported
+    // with either clinic on top without writing the schedule again.
+    if (editor.calendarVersion !== saved.calendarVersion) return false;
+    if (editor.calendarVersion !== undefined && editor.calendarVersion !== 1) return false;
+    if (editor.calendarVersion === 1 && (!editor.calendar?.state || !saved.calendar?.state
+        || !editor.calendar.currentMonth || !saved.calendar.currentMonth)) return false;
+    return JSON.stringify(scheduleFacts(editor)) === JSON.stringify(scheduleFacts(saved));
   }
+  function scheduleFacts(x) {
+    return canonical({title:x.title, note:x.note, clinics:x.clinics,
+      ...(x.calendarVersion === 1 ? {calendarVersion:1, calendar:{state:x.calendar.state,
+        currentMonth:x.calendar.currentMonth}} : {})});
+  }
+
   function reconcilePublishOutcome(job, live) {
     return live && Number.isSafeInteger(job.baseline?.pointerVersion)
       && live.pointerVersion === job.baseline.pointerVersion + 1
@@ -142,7 +154,7 @@
       && live.verifiedSha256 === job.pngSha256 ? {status:'PUBLISHED'} : {status:'MANUAL_CHECK_REQUIRED', orphanUploadRisk:true};
   }
   return {
-    savedScheduleEqual, reconcilePublishOutcome,
+    savedScheduleEqual, scheduleFacts, reconcilePublishOutcome,
     PUBLISH_CHANNELS,
     evaluatePublishSelection,
     createPublishJob,

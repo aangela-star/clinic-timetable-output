@@ -52,7 +52,7 @@ if(people.length>2){bounds.push(text('多位醫師待排版',(l+r)/2,cy+50,60,mu
 if(annotation){bounds.push(text(annotation,(l+r)/2,cy+24,42,muted,false,false,'center'));cy+=48}if(rows){cy+=groupGap;if(blocked){bounds.push(text('待處理，非完整海報',(l+r)/2,cy+31,42,'#922f37',true,false,'center'))}else for(const group of g.groups){bounds.push(parts(eventParts(group),(l+r)/2,cy+31));cy+=eventLine}}
 cellBounds.push({clinicId:c.id,day,slot:slot[0],cell:[l,y,r,y+rh],ink:bounds,complete:!blocked,fatal:tooWide||g.issues.length>0||g.groups.length>2||people.length>2,commandRange:[cellStart,commands.length]});}
 }
-line(140,offset+2265,3368,offset+2265,'#b7cdd0',2);text('月曆款 ／ 醫師門診（非復健服務時間）',140,offset+2332,38,muted);text('本月日期 '+month,3368,offset+2332,38,muted,false,false,'right');}
+text('就診提醒',140,offset+2058,52,ink,true);text('就診前請確認當日診次及醫師。',700,offset+2055,46,ink);line(140,offset+2265,3368,offset+2265,'#b7cdd0',2);text('月曆款 ／ 醫師門診（非復健服務時間）',140,offset+2332,38,muted);text('本月日期 '+month,3368,offset+2332,38,muted,false,false,'right');}
 return {fatal:cellBounds.some(c=>c.fatal),width:W,height:H,commands,warnings,cellBounds,complete:!warnings.length,month,clinicIds:meta.clinics.map(c=>c.id)}}
 function escape(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function svg(layout){const single=layout.clinicIds.length===1,box=single?'118 118 3272 2244':`0 0 ${layout.width} ${layout.height}`;

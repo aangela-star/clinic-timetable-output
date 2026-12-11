@@ -4,3 +4,5 @@
 .publish-runs/
 .pilot-private/
 .validation-evidence/
+node_modules/
+__pycache__/

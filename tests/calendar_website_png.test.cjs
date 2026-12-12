@@ -53,12 +53,12 @@ test('an incomplete month keeps the non-official stamp on the website image', ()
 
 test('the editor downloads the shared immutable website snapshot', () => {
   const s=read('calendar-editor.js'),t=read('calendar-template.js');
-  assert.ok(t.includes('download-png-web'));
-  assert.ok(s.includes("$('download-png-web').addEventListener('click',()=>downloadWebPng("));
+  assert.ok(!t.includes('download-png-web'));
+  assert.ok(s.includes("if(outputFormat()==='dual')return downloadDualSheet(b)"));
   assert.match(s,/CalendarExport\.websiteSnapshot\(\{state,month:currentMonth,view/);
-  const body=s.slice(s.indexOf('async function downloadWebPng'),s.indexOf("$('download-png').addEventListener"));
+  const body=s.slice(s.indexOf('async function downloadDualSheet'),s.indexOf("$('download-png').addEventListener"));
   assert.ok(body.indexOf('snapshot=websiteSnapshot()')<body.indexOf('await '));
   assert.ok(body.includes('await CalendarExport.png(snapshot)'));
-  assert.ok(body.includes("link.download=snapshot.name+'.png'"));
+  assert.ok(body.includes("link.download=name+'.png'"));
   assert.ok(body.includes('尚未發布'));
 });

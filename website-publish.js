@@ -15,7 +15,7 @@ async function request(channel,op,input,fetchImpl=root.fetch.bind(root)){
   ...(read?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({op,input})})});
  const result=await response.json();if(!response.ok||!result.ok){const error=Error(result.error||'MANUAL_CHECK_REQUIRED');error.definitive=['SAVE_REQUIRED','STALE_BASELINE','EXPIRED_APPROVAL','AUTH_REQUIRED','CMS_RESPONSE_CONTRACT_UNVERIFIED'].includes(error.message);throw error;}return result;
 }
-function mount({host,getSnapshot,preview,env=root}){
+function mount({host,getSnapshot,preview,env=root,enabledChannels=channels.map(c=>c.id)}){
  const doc=env.document,records=new Map();let working=false,disposed=false;
  const section=doc.createElement('section');section.className='website-publish';
  const heading=doc.createElement('h2');heading.textContent='發布到官網';
@@ -24,11 +24,16 @@ function mount({host,getSnapshot,preview,env=root}){
  function button(label,fn){const b=doc.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;}
  function setMessage(record,value){record.message.textContent=value;}
  function refresh(){for(const r of records.values()){
+  r.reset.hidden=r.phase!=='prepared'&&r.phase!=='published';
+  r.reset.disabled=working;
+  r.confirm.hidden=r.phase!=='prepared'&&r.phase!=='confirming';
+  r.prepare.hidden=r.phase==='prepared'||r.phase==='published'||r.phase==='uncertain';
   r.prepare.disabled=preview||working||r.phase==='confirming'||r.phase==='uncertain'||r.phase==='published';
   r.confirm.disabled=preview||working||r.phase!=='prepared';r.check.disabled=preview||working;
  }}
  async function run(r,fn){if(working||disposed)return;working=true;refresh();try{await fn();}catch(e){setMessage(r,messages[e.message]||'操作未完成，請核對連線與登入狀態。');}finally{working=false;if(!disposed)refresh();}}
  for(const channel of channels){
+  if(!enabledChannels.includes(channel.id))continue;
   const card=doc.createElement('article'),title=doc.createElement('h3'),message=doc.createElement('p'),image=doc.createElement('img');
   title.textContent=channel.name;message.setAttribute('role','status');image.hidden=true;image.alt=channel.name+'待發布門診表';image.style.maxWidth='100%';
   const r={channel,message,image,phase:'idle',approval:null,objectUrl:null};records.set(channel.id,r);
@@ -78,7 +83,7 @@ function mount({host,getSnapshot,preview,env=root}){
    if(!result.current?.verified)throw Error('MANUAL_CHECK_REQUIRED');
    setMessage(r,'官網目前圖片已驗證'+(result.current.monthKey?'：'+result.current.monthKey:'')+'。');
   }));
-  const reset=button('準備另一版',()=>{if(working||r.phase==='uncertain'||r.phase==='confirming')return;r.phase='idle';r.approval=null;image.hidden=true;setMessage(r,'可重新預覽下一版；尚未發布。');refresh();});
+  const reset=r.reset=button('準備另一版',()=>{if(working||r.phase==='uncertain'||r.phase==='confirming')return;r.phase='idle';r.approval=null;image.hidden=true;setMessage(r,'可重新預覽下一版；尚未發布。');refresh();});
   try{if(env.sessionStorage.getItem('clinic-website-publish.pending.'+channel.id)){r.phase='uncertain';setMessage(r,'有一筆發布結果尚待核對，請先查詢官網結果。');}}catch(_){setMessage(r,'瀏覽器無法保存發布紀錄，確認發布前需允許此功能。');}
   card.append(title,r.prepare,image,r.confirm,r.check,reset,message);section.append(card);
  }

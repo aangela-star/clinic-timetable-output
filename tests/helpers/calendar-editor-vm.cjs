@@ -67,6 +67,8 @@ class El {
 
   get options() { return this.children.filter((c) => c.tagName === 'OPTION'); }
 
+  focus() {}
+  scrollIntoView() {}
   setAttribute(name, value) { this.attributes[name] = String(value); }
 
   getAttribute(name) { return Object.hasOwn(this.attributes, name) ? this.attributes[name] : null; }
@@ -157,6 +159,7 @@ function startEditor(options = {}) {
     URL: ObjectURL,
     Blob: RecordedBlob,
     AbortController,
+    ResizeObserver: class { observe() {} disconnect() {} },
     Option: class Option extends El {
       constructor(text, value) { super('option'); this.own = String(text); this.value = String(value); }
     },

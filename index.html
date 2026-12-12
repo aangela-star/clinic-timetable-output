@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>門診表產生器 - 結構緩衝優化版</title>
+    <title>門診表產生器</title>
     <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
     <script src="auth-config.js"></script>
@@ -95,16 +95,17 @@
             );
         }
 
-        function CalendarApp({onLogout,onCloudLogin,cloudReady=false,preview=false}) {
+        function CalendarApp({publishChannels,onLogout,onCloudLogin,cloudReady=false,preview=false}) {
             const host=useRef(null);
-            useEffect(()=>{ host.current.innerHTML=window.CalendarMarkup; return window.startCalendarEditor({preview}); },[preview]);
+            useEffect(()=>{ host.current.innerHTML=window.CalendarMarkup; return window.startCalendarEditor({preview,publishChannels}); },[preview,publishChannels]);
             return <><nav id="calendar-toolbar" aria-label="工具與使用說明"><a className="manual-button" href="clinic-calendar-guide.pdf" target="_blank" rel="noopener">使用手冊 PDF（開啟／下載）</a><a href="https://clinic-system-portal.vercel.app/">診所工具總入口</a><a href="legacy.html" target="_blank" rel="noopener">舊版資料編輯／PNG</a>{preview && <button disabled={!cloudReady} onClick={()=>{if(window.calendarCanLeave?.())onCloudLogin()}}>雲端登入（跨設備儲存／載入）</button>}{!preview && <button onClick={()=>{if(window.calendarCanLeave?.())onLogout()}}>登出</button>}</nav>{preview&&!cloudReady&&<p role="status" style={{padding:16}}>雲端服務設定尚未生效，暫停登入；本機編輯、備份及輸出仍可使用。</p>}<div ref={host}/></>;
         }
         function AuthenticatedApp() {
+            const [publishChannels,setPublishChannels]=useState([]);
             const [editorMode,setEditorMode]=useState(null);
             const [cloudLogin,setCloudLogin]=useState(false);
             const [cloudReady,setCloudReady]=useState(false);
-            useEffect(()=>{let active=true;fetch('/api/editor-mode',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():{}).then(m=>{if(active){setEditorMode(m.preview===true);setCloudReady(m.cloudLoginReady===true)}}).catch(()=>{if(active)setEditorMode(false)});return()=>{active=false}},[]);
+            useEffect(()=>{let active=true;fetch('/api/editor-mode',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():{}).then(m=>{if(active){setPublishChannels(Array.isArray(m.publishChannels)?m.publishChannels:[]);setEditorMode(m.preview===true);setCloudReady(m.cloudLoginReady===true)}}).catch(()=>{if(active)setEditorMode(false)});return()=>{active=false}},[]);
             const [authenticated, setAuthenticated] = useState(AuthGate.isAuthenticated());
 
             useEffect(() => {
@@ -121,7 +122,7 @@
             if(editorMode===null)return <p style={{padding:24}}>正在開啟門診表…</p>;
             if(cloudLogin&&!authenticated)return <><button style={{margin:16}} onClick={()=>setCloudLogin(false)}>返回本機編輯</button><LoginScreen onLogin={()=>{setAuthenticated(true);setCloudLogin(false)}}/></>;
             if(editorMode===true&&!authenticated)return <CalendarApp preview={true} cloudReady={cloudReady} onCloudLogin={()=>setCloudLogin(true)}/>;
-            return authenticated ? <CalendarApp onLogout={handleLogout} /> : <LoginScreen onLogin={() => setAuthenticated(true)} />;
+            return authenticated ? <CalendarApp publishChannels={publishChannels} onLogout={handleLogout} /> : <LoginScreen onLogin={() => setAuthenticated(true)} />;
         }
 
         const root = ReactDOM.createRoot(document.getElementById('root'));

@@ -67,7 +67,7 @@ const server=http.createServer(async(req,res)=>{
  dropYian=true;
  await yi.getByRole('button',{name:'確認發布到毅安官網',exact:true}).click();
  await page.waitForFunction(()=>document.querySelectorAll('article')[1].querySelector('[role=status]').textContent.includes('結果尚未確認'));
- assert.equal(await yi.getByRole('button',{name:'確認發布到毅安官網',exact:true}).isDisabled(),true);
+ assert.equal(await yi.getByRole('button',{name:'確認發布到毅安官網',exact:true,includeHidden:true}).isDisabled(),true);
  await page.reload();
  await yi.getByText('有一筆發布結果尚待核對，請先查詢官網結果。',{exact:true}).waitFor();
  await yi.getByRole('button',{name:'查詢官網結果',exact:true}).click();

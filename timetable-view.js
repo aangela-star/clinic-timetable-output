@@ -1,0 +1,16 @@
+(function(root){'use strict';function setView(view,patch,meta){const n={topClinicId:meta.clinics[0].id,...view,...patch};if(n.template!=='calendar'||!['dual','a4'].includes(n.format)||(!meta.clinics.some(c=>c.id===n.clinicId)||!meta.clinics.some(c=>c.id===n.topClinicId)))throw Error('INVALID_VIEW');return n}function scope(meta,view){return view.format==='a4'?{...meta,clinics:meta.clinics.filter(c=>c.id===view.clinicId)}:{...meta,clinics:[...meta.clinics].sort((a,b)=>Number(b.id===(view.topClinicId||meta.clinics[0].id))-Number(a.id===(view.topClinicId||meta.clinics[0].id)))}}const PRINT_DRAFT_NOTICE='列印草稿：含未公布或待確認，非正式公告',IMAGE_DRAFT_NOTICE='草稿：含未公布或待確認，非正式公告';
+function layout(){return typeof module!=='undefined'&&module.exports?require('./calendar-layout.js'):root.CalendarLayout}
+// Fill the reserved, normally blank draft-notice slot and re-serialise. Used for BOTH outputs that
+// leave the screen: printing and the downloadable PNG. A complete month is never stamped, so a
+// finished poster stays clean; an incomplete one can never be distributed without the marking.
+function stampDraftNotice(r,text){const L=layout();for(const c of r.layout.commands)if(c.type==='text'&&c.role==='draft-notice'){c.text=text;c.x=3368-L.measure(text,c.size,c.bold,c.serif).width}r.clinics=L.svg(r.layout);return r}
+function render(s,m,meta,M,P,view,options={}){setView(view,{},meta);const r=P.render(s,m,scope(meta,view),M);const out={...r,classes:'poster calendar'+(view.format==='a4'?' format-a4':''),printable:!r.fatal};if(options.stampDraft&&!r.complete)stampDraftNotice(out,IMAGE_DRAFT_NOTICE);return out}
+function renderPrint(s,m,meta,M,P,view){setView(view,{},meta);const r=P.render(s,m,scope(meta,view),M,{compactDual:view.format==='dual'});if(!r.complete)stampDraftNotice(r,PRINT_DRAFT_NOTICE);return {...r,printable:!r.fatal,paper:view.format==='dual'?'A4 portrait':'A4 landscape',namePt:view.format==='dual'?88*190/3508*72/25.4:88*297/3508*72/25.4,eventPt:view.format==='dual'?50*190/3508*72/25.4:50*297/3508*72/25.4,datePt:view.format==='dual'?42*190/3508*72/25.4:42*297/3508*72/25.4}}
+const MONTH_ZH=['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+function shortName(meta,id){const known={jin:'晉安',yi:'毅安'};if(known[id])return known[id];const c=meta.clinics.find(x=>x.id===id);return c?String(c.name).replace(/(復健科)?診所$/,''):String(id)}
+// File / PDF title: 晉安單十二月、毅安單十二月、雙院晉安上十二月、雙院毅安上十二月. Always derived from the
+// selected output format so different outputs never share (and overwrite) one file name.
+function exportName(view,month,meta){const v=setView(view,{},meta),n=MONTH_ZH[Number(String(month).slice(5))-1];if(!n)throw Error('INVALID_MONTH');return v.format==='a4'?shortName(meta,v.clinicId)+'單'+n+'月':'雙院'+shortName(meta,v.topClinicId)+'上'+n+'月'}
+// Website image: always the A4-portrait two-clinic sheet (the print layout), upper clinic first.
+function webExportName(view,month,meta){const v=setView({...view,format:'dual'},{},meta),n=MONTH_ZH[Number(String(month).slice(5))-1];if(!n)throw Error('INVALID_MONTH');return '官網雙院'+shortName(meta,v.topClinicId)+'上'+n+'月'}
+const api={setView,render,renderPrint,exportName,webExportName};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.TimetableView=api;})(typeof globalThis!=='undefined'?globalThis:window);

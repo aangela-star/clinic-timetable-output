@@ -32,3 +32,15 @@
 .editor input[type=file]::file-selector-button{padding:10px 14px;border:1px solid #577c87;border-radius:6px;background:#edf5f6;color:#183f4c;font:inherit;font-weight:700;cursor:pointer}
 @media(max-width:600px){#cloud-panel button,#calendar-toolbar a{width:100%}}
 .savebar-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.savebar-main #draft-state{flex:1 1 220px;min-width:0;font-size:14px;line-height:1.4}.savebar-more{margin-top:4px}.savebar-more summary{cursor:pointer;color:#286c70;font-weight:700;padding:6px 4px;min-height:32px}.savebar-more:has(#save-result:not(:empty)) summary::after{content:" ●";color:#923b24}.savebar-more[open]{max-height:45vh;overflow:auto}
+
+/* Visual-hierarchy pass: group frequently-used controls as their own card, separate
+   occasional actions (creating a new month, print-format settings) with a light divider,
+   so the page reads as a few clear areas instead of one flat row of buttons. No controls
+   were removed, renamed, merged, or rewired — ids and behavior are unchanged. */
+.month-controls{background:#f7fafb;border:1px solid #d5e1e4;border-radius:10px;padding:12px 14px}
+.switch-month{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.new-month-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding-top:10px;margin-top:10px;border-top:1px dashed #c7d8dd}
+.print-settings{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.print-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;padding-top:10px;margin-top:10px;border-top:1px dashed #c7d8dd}
+#download-png-current,#download-png-web{background:#126b68;color:#fff;border-color:#126b68}
+#download-png-current:hover,#download-png-web:hover{background:#0c5552}

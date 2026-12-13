@@ -421,3 +421,9 @@ test('the month picker tells the operator how to reach a month they do not have 
     && markup.indexOf('month-hint') < markup.indexOf('create-source-month'),
   'the hint must sit inside the month controls, next to the picker');
 });
+
+test('an old cloud month does not pin a device without a draft', () => {
+  const runtime = novemberRuntime({ [core.LAST_SCHEDULE_MONTH_STORAGE_KEY]: '2026-09' });
+  assert.equal(core.resolveCalendarBootMonth(runtime), '2026-11');
+  assert.equal(core.resolveCalendarBootMonth(runtime,{draftMonth:'2026-09'}), '2026-09');
+});

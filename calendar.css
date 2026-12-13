@@ -107,3 +107,10 @@
  #website-channels article button{margin:8px 10px 4px 0}
  #website-channels article button:first-of-type{background:#126f69;color:white}
 }
+
+@media screen {
+ #renew-session:not([hidden]){display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+ #renew-session input{min-width:0;width:12em;border:1px solid #7a999c;border-radius:6px;padding:8px}
+ #renew-session button{background:#126f69;color:white}
+ #renew-session:not([hidden]) + #cloud-status{color:#873d13;font-weight:700}
+}

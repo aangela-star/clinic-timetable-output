@@ -15,7 +15,7 @@ async function request(channel,op,input,fetchImpl=root.fetch.bind(root)){
   ...(read?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify({op,input})})});
  const result=await response.json();if(!response.ok||!result.ok){const error=Error(result.error||'MANUAL_CHECK_REQUIRED');error.definitive=['SAVE_REQUIRED','STALE_BASELINE','EXPIRED_APPROVAL','AUTH_REQUIRED','CMS_RESPONSE_CONTRACT_UNVERIFIED'].includes(error.message);throw error;}return result;
 }
-function mount({host,getSnapshot,preview,env=root,enabledChannels=channels.map(c=>c.id)}){
+function mount({host,getSnapshot,preview,onUnauthorized,env=root,enabledChannels=channels.map(c=>c.id)}){
  const doc=env.document,records=new Map();let working=false,disposed=false;
  const section=doc.createElement('section');section.className='website-publish';
  const heading=doc.createElement('h2');heading.textContent='發布到官網';
@@ -31,7 +31,7 @@ function mount({host,getSnapshot,preview,env=root,enabledChannels=channels.map(c
   r.prepare.disabled=preview||working||r.phase==='confirming'||r.phase==='uncertain'||r.phase==='published';
   r.confirm.disabled=preview||working||r.phase!=='prepared';r.check.disabled=preview||working;
  }}
- async function run(r,fn){if(working||disposed)return;working=true;refresh();try{await fn();}catch(e){setMessage(r,messages[e.message]||'操作未完成，請核對連線與登入狀態。');}finally{working=false;if(!disposed)refresh();}}
+ async function run(r,fn){if(working||disposed)return;working=true;refresh();try{await fn();}catch(e){if(!disposed&&e.message==='AUTH_REQUIRED')onUnauthorized?.();setMessage(r,messages[e.message]||'操作未完成，請核對連線與登入狀態。');}finally{working=false;if(!disposed)refresh();}}
  for(const channel of channels){
   if(!enabledChannels.includes(channel.id)){
    const pending=doc.createElement('article'),label=doc.createElement('h3'),status=doc.createElement('p');

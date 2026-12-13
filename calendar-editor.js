@@ -80,7 +80,7 @@ listen('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}})
 
 
 const cloudPanel=document.createElement('section');cloudPanel.id='cloud-panel';cloudPanel.className='savebar';
-cloudPanel.innerHTML='<label>雲端月份 <input id="cloud-month" type="month"></label><button id="cloud-load">載入雲端月份</button><button id="cloud-save">儲存目前月份到雲端</button><p id="cloud-status" role="status">尚未讀取雲端。首次儲存前會核對並備份該月份。</p>';
+cloudPanel.innerHTML='<label>雲端月份 <input id="cloud-month" type="month"></label><button id="cloud-load">載入雲端月份</button><button id="cloud-save">儲存目前月份到雲端</button><form hidden id="renew-session"><label>門診表密碼 <input required type="password" autocomplete="current-password" id="renew-password"></label><button type="submit">重新登入</button></form><p id="cloud-status" role="status">尚未讀取雲端。首次儲存前會核對並備份該月份。</p>';
 document.querySelector('.editor').prepend(cloudPanel);$('cloud-month').value=currentMonth;
 const manual=document.createElement('div');manual.id='manual-publish';document.getElementById('manual-guide').append(manual);
 var manualRoot=null,ManualSection=null,closed=false;
@@ -92,6 +92,33 @@ import('./manual-publish.mjs').then(mod=>{if(closed)return;ManualSection=mod.def
 // unsaved-work dialog. `bootBusy` keeps the two mutually exclusive without that side effect.
 let busy=false,bootBusy=false,bootStarted=false,bootControl=null,bootTimer=null;const observed=new Map();
 function cloudStatus(t){$('cloud-status').textContent=t}
+// Renew in place. Never replay a save, publication, or a draft replacement.
+let retryBoot=null;
+function requireLogin(retry=null){
+ if(closed||preview)return;
+ retryBoot=retry;
+ $('renew-session').hidden=false;
+ cloudStatus('登入已過期。請用門診表密碼重新登入。本機輸入仍保留，尚未同步雲端。');
+}
+$('renew-session').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=$('renew-session'),field=$('renew-password');
+ if(form.inert||busy||bootBusy||closed)return;
+ form.inert=true;
+ try{
+  const verified=await window.AuthGate.verifyPassword(field.value);
+  if(closed)return;
+  if(!verified){cloudStatus('門診表密碼不正確，請重試。');return}
+  form.hidden=true;
+  const retry=retryBoot;retryBoot=null;
+  if(retry&&retry.state===state&&retry.view===view&&retry.month===currentMonth&&
+     !dirty&&!editing&&!readFailed&&lastRaw===null&&$('cloud-month').value===currentMonth){
+   bootStarted=false;
+   await bootCloudRead();
+  }else cloudStatus('已重新登入。畫面保留原本內容，請核對月份後再操作。');
+ }catch(_){if(!closed)cloudStatus('暫時無法登入，請檢查連線後再試。')}
+ finally{field.value='';form.inert=false}
+});
 function backupCloud(month,payload){const key='clinic-timetable.cloud-backup.'+month+'.'+crypto.randomUUID();localStorage.setItem(key,JSON.stringify(payload));return key}
 // Classify cloud read failures so the operator can tell "offline", "logged out" and "the proxy
 // returned a login page" apart. Previously any of these surfaced as a raw JSON parse error.
@@ -122,10 +149,10 @@ async function cloudAction(load){if(preview){cloudStatus('目前使用本機草�
  }else{
   if(p.found&&p.data?.calendarVersion!==1)throw Error('雲端有舊版資料，禁止直接覆寫或自動遷移；請先使用舊版核對及備份。');
   if(p.found&&(!observed.has(month)||observed.get(month)!==fingerprint(p)))throw Error('雲端已有資料或被其他分頁更新；請備份目前草稿後重新載入比較，未覆寫。');
-  const response=await fetch(window.SCHEDULE_SAVE_LOAD_CONFIG.webAppUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'save',month,schemaVersion:1,data:envelope()})});const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||result.error||'雲端儲存失敗');
+  const response=await fetch(window.SCHEDULE_SAVE_LOAD_CONFIG.webAppUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'save',month,schemaVersion:1,data:envelope()})});if(response.status===401||response.status===403)throw cloudFail('CLOUD_UNAUTHORIZED','登入已過期');const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||result.error||'雲端儲存失敗');
   observed.delete(month);ScheduleSaveLoadCore.rememberSavedMonth(window,month,result);cloudStatus('已儲存 '+month+' 到雲端，尚未發布。再次儲存前請重新載入，避免覆蓋其他編輯。');
  }
-}catch(e){cloudStatus('操作停止；本機輸入保留：'+e.message)}finally{busy=false;document.querySelector('.editor').inert=false;$('cloud-load').disabled=$('cloud-save').disabled=false}}
+}catch(e){if(e.code==='CLOUD_UNAUTHORIZED'){requireLogin();return}cloudStatus('操作停止；本機輸入保留：'+e.message)}finally{busy=false;document.querySelector('.editor').inert=false;$('cloud-load').disabled=$('cloud-save').disabled=false}}
 $('cloud-load').addEventListener('click',()=>cloudAction(true));$('cloud-save').addEventListener('click',()=>cloudAction(false));
 // stampDraft: an incomplete month must leave this page marked as a draft. The PNG is a file that
 // gets forwarded, so it cannot rely on the on-screen banner the way the preview does.
@@ -198,7 +225,7 @@ async function bootCloudRead(){
   observed.set(month,fingerprint(p));
   ScheduleSaveLoadCore.rememberLoadedMonth(window,month,p);context();
   cloudStatus('已於開啟時載入雲端 '+month+'（本機原本沒有草稿，未覆蓋任何輸入）。尚未儲存或發布。');
- }catch(e){if(closed)return;cloudStatus('雲端讀取未成功（'+(e.code||'CLOUD_ERROR')+'）：'+e.message+'。畫面顯示的是'+localSource+'，不是雲端內容。')}
+ }catch(e){if(closed)return;if(e.code==='CLOUD_UNAUTHORIZED'){requireLogin(guard);return}cloudStatus('雲端讀取未成功（'+(e.code||'CLOUD_ERROR')+'）：'+e.message+'。畫面顯示的是'+localSource+'，不是雲端內容。')}
  finally{clearTimeout(timer);bootTimer=null;bootControl=null;bootBusy=false;if(!closed){$('cloud-load').disabled=$('cloud-save').disabled=false}}
 }
 // Only an operator-initiated cloud action blocks leaving. The startup read does not: it holds no
@@ -218,7 +245,7 @@ if(!preview&&window.WebsitePublish){
  const shortcut=document.querySelector('.shortcuts a[href="#manual-guide"]');
  shortcut.href='#website-channels';
  shortcut.textContent='發布到官網';
- websitePublisher=WebsitePublish.mount({host:publishHost,preview,enabledChannels,getSnapshot(topClinicId){
+ websitePublisher=WebsitePublish.mount({host:publishHost,preview,enabledChannels,onUnauthorized(){requireLogin();cloudPanel.scrollIntoView({block:'center'})},getSnapshot(topClinicId){
   if(dirty||busy||bootBusy)throw Error('SAVE_REQUIRED');
   const data=structuredClone(envelope());
   const image=CalendarExport.websiteSnapshot({state:data.calendar.state,month:currentMonth,

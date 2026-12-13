@@ -282,3 +282,40 @@ test('the passwordless preview never reads the cloud', async () => {
   assert.match(h.text('cloud-status'), /本機模式/);
   h.destroy();
 });
+
+test('expired session renews in place and retries only a clean startup read', async () => {
+  const h=startEditor({});
+  h.context.AuthGate={verifyPassword:async value=>value==='fixture'};
+  h.reply(h.requests[0],{status:401,json:{ok:false}});
+  await h.settle();
+  assert.equal(h.el('renew-session').hidden,false);
+  h.set('renew-password','fixture');
+  h.el('renew-session').dispatch('submit');
+  await h.settle();
+  assert.equal(h.requests.length,2);
+  h.reply(h.requests[1],{json:cloudPayload()});
+  await h.settle();
+  assert.equal(h.el('renew-session').hidden,true);
+  assert.equal(h.el('renew-password').value,'');
+  assert.ok(h.el('clinics').innerHTML.includes(CLOUD_MARKER));
+  assert.ok(h.requests.every(r=>r.init.method!=='POST'));
+  h.destroy();
+});
+
+test('renewal does not retry a failed save or replace edits',async()=>{
+  const h=startEditor({});
+  h.context.AuthGate={verifyPassword:async()=>true};
+  h.reply(h.requests[0],{json:cloudPayload()});
+  await h.settle();
+  h.click('cloud-save');
+  await h.settle();
+  h.reply(h.requests[1],{status:401,json:{ok:false}});
+  await h.settle();
+  makeDirty(h);
+  h.el('renew-session').dispatch('submit');
+  await h.settle();
+  assert.equal(h.requests.length,2);
+  assert.equal(h.canLeave(),false);
+  assert.equal(h.el('renew-session').hidden,true);
+  h.destroy();
+});

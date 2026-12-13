@@ -90,11 +90,13 @@
   // Which month the calendar editor should open on. A device without a local draft must never fall
   // back to a hardcoded source month, or devices drift apart (Mac/iPhone showed 2026-10 while
   // Windows showed 2026-11). Order: unsaved local draft, then the last month this device loaded or
-  // saved from the cloud, then the device's real current month.
+  // saved from the cloud if still current/upcoming, otherwise the device's current month.
   function resolveCalendarBootMonth(runtime, options) {
     const draftMonth = options && options.draftMonth;
     if (isValidMonthKey(draftMonth)) return draftMonth;
-    return readLastScheduleMonth(runtime) || getInitialMonthKey(runtime);
+    const today = getInitialMonthKey(runtime);
+    const remembered = readLastScheduleMonth(runtime);
+    return remembered && remembered >= today ? remembered : today;
   }
 
   function rememberLoadedMonth(runtime, monthKey, payload) {

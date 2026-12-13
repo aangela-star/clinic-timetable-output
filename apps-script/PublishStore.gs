@@ -47,7 +47,7 @@ function publishStoreOperation(io, op, input) {
   return {status:'RECONCILE', job, pointer:next};
 }
 if (typeof module !== 'undefined') module.exports = {publishStoreOperation};
-// Inert until separately approved Script Properties / Drive scope / deployment changes.
+// The deploying account must own the private ledger and image folder. Web publishing is gated separately.
 function publishRequest_(body) {
   if (PropertiesService.getScriptProperties().getProperty('PUBLISH_STORE_ENABLED') !== 'true') return json_({ok:false,error:'CMS_RESPONSE_CONTRACT_UNVERIFIED'});
   const lock=LockService.getScriptLock();

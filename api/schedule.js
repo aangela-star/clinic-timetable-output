@@ -1,6 +1,6 @@
 const { getServerSecret, hasValidSession } = require('../lib/server-session');
 
-const APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz5OXGNDZJWEj2-W1g-1r_SISPjYYcI-7gsUsivt3Rx7-zY6AzpQqqZTIFROVKMU1eh3w/exec';
+const APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzu2C--KuyhR7wnwbd8TtdNIahlQa1Zn_wLpe1eKt6fHlK9zSKsLfqdZQCJ9YIfdkzMrg/exec';
 
 // The only Apps Script action a browser read is allowed to trigger. The legacy 'load' action
 // shares the sheet bootstrap helper with 'save': on a missing or empty Schedules sheet it inserts

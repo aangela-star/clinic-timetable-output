@@ -25,7 +25,11 @@ const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="
   });
   await page.goto('https://calendar.test/');
   assert.deepEqual(errors,[]);
-  assert.equal(await page.locator('.website-publish,#download-png-current,#baseline-grid button,.rotation-row button').count(),0);
+  assert.equal(await page.locator('.website-publish button,#download-png-current,#baseline-grid button,.rotation-row button').count(),0);
+  assert.equal(await page.locator('#website-channels .website-pending').count(),2);
+  assert.equal(await page.locator('#website-channels + #manual-guide').count(),1);
+  await page.locator('.shortcuts a[href="#website-channels"]').click();
+  assert.equal(await page.locator('#website-channels h2').textContent(),'發布到官網');
   assert.equal(await page.locator('#query').isVisible(),false);
   assert.equal(await page.locator('#local-save').evaluate(e=>getComputedStyle(e).position),'static');
   for(const [width,height] of [[1280,882],[882,1280],[390,844]]){
@@ -58,7 +62,7 @@ const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="
    const ratio=await page.locator('#poster svg').evaluate(svg=>{const box=svg.getBoundingClientRect();return box.width/box.height});
    assert.ok(Math.abs(ratio-w/h)<0.002,format+' '+ratio+' '+w/h);
    const button='#download-png';
-   const [download]=await Promise.all([page.waitForEvent('download'),page.click(button)]);
+   const [download]=await Promise.all([page.waitForEvent('download',{timeout:25000}),page.click(button)]);
    names.add(download.suggestedFilename());
    const png=fs.readFileSync(await download.path());
    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[w,h]);

@@ -19,7 +19,7 @@ function mount({host,getSnapshot,preview,env=root,enabledChannels=channels.map(c
  const doc=env.document,records=new Map();let working=false,disposed=false;
  const section=doc.createElement('section');section.className='website-publish';
  const heading=doc.createElement('h2');heading.textContent='發布到官網';
- const note=doc.createElement('p');note.textContent=preview?'請先雲端登入，才能發布。':'先儲存雲端，再預覽並確認目的地。儲存不會自動發布。';
+ const note=doc.createElement('p');note.textContent=preview?'請先雲端登入，才能發布。':enabledChannels.length?'先儲存到雲端，再選擇官網預覽。確認後只更新所選官網，無須登入後台。':'儲存與發布分開操作。官網連接完成後，這裡會顯示預覽與確認發布按鈕。';
  section.append(heading,note);host.append(section);
  function button(label,fn){const b=doc.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;}
  function setMessage(record,value){record.message.textContent=value;}
@@ -33,7 +33,14 @@ function mount({host,getSnapshot,preview,env=root,enabledChannels=channels.map(c
  }}
  async function run(r,fn){if(working||disposed)return;working=true;refresh();try{await fn();}catch(e){setMessage(r,messages[e.message]||'操作未完成，請核對連線與登入狀態。');}finally{working=false;if(!disposed)refresh();}}
  for(const channel of channels){
-  if(!enabledChannels.includes(channel.id))continue;
+  if(!enabledChannels.includes(channel.id)){
+   const pending=doc.createElement('article'),label=doc.createElement('h3'),status=doc.createElement('p');
+   label.textContent=channel.name;
+   status.textContent='尚未連接自動換圖，儲存班表不會更新此官網。';
+   pending.className='website-pending';
+   pending.append(label,status);section.append(pending);
+   continue;
+  }
   const card=doc.createElement('article'),title=doc.createElement('h3'),message=doc.createElement('p'),image=doc.createElement('img');
   title.textContent=channel.name;message.setAttribute('role','status');image.hidden=true;image.alt=channel.name+'待發布門診表';image.style.maxWidth='100%';
   const r={channel,message,image,phase:'idle',approval:null,objectUrl:null};records.set(channel.id,r);

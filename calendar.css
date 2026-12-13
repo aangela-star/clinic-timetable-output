@@ -96,3 +96,14 @@
  .output-choice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:100%}
  .output-choice:has(select[hidden]){display:none}
 }
+
+@media screen{
+ #website-channels{scroll-margin-top:16px;min-width:0}
+ #website-channels h3{font-size:17px;font-weight:700;color:#164d51}
+ #website-channels article{margin-top:14px;padding:14px 0 0}
+ #website-channels p{line-height:1.6;overflow-wrap:anywhere}
+ #website-channels .website-pending p{font-size:15px;color:#50636b}
+ #website-channels article img:not([hidden]){display:block;margin:12px auto;max-width:100%;height:auto}
+ #website-channels article button{margin:8px 10px 4px 0}
+ #website-channels article button:first-of-type{background:#126f69;color:white}
+}

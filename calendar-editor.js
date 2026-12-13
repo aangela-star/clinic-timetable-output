@@ -209,8 +209,15 @@ async function bootCloudRead(){
 // that window undefined made an early click do nothing at all.
 var websitePublisher=null;
 const enabledChannels=editorConfig?.publishChannels||[];
-if(!preview&&window.WebsitePublish&&enabledChannels.length){
- const publishHost=document.createElement('div');document.querySelector('.editor').append(publishHost);
+if(!preview&&window.WebsitePublish){
+ const publishHost=document.createElement('div');
+ publishHost.id='website-channels';
+ const guide=$('manual-guide');
+ guide.before(publishHost);
+ guide.querySelector('summary').textContent='手動備援、FB 與院內顯示指南';
+ const shortcut=document.querySelector('.shortcuts a[href="#manual-guide"]');
+ shortcut.href='#website-channels';
+ shortcut.textContent='發布到官網';
  websitePublisher=WebsitePublish.mount({host:publishHost,preview,enabledChannels,getSnapshot(topClinicId){
   if(dirty||busy||bootBusy)throw Error('SAVE_REQUIRED');
   const data=structuredClone(envelope());

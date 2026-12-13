@@ -57,3 +57,12 @@ test('document mode is pinned and ambiguous doctypes rejected',()=>{
  for(const prefix of ['<!DOCTYPE html\u00a0>','<!DOCTYPE html><!DOCTYPE html>'])assert.throws(()=>f(prefix+wrap(img),page,image));
  assert.throws(()=>f(wrap(img)+'<noscript>unrelated scripting-dependent content</noscript>',page,image));
 });
+
+const clinicHead='<!--[if lt IE 9]>\n<script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>\n<script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>\n<![endif]-->';
+const clinicPage=wrap(img).replace('<body>','<head>'+clinicHead+'<script async src="/metrics.js"></script></head><body><nav><ul><li>消息<ul><li>門診</li></ul></li></ul></nav>');
+test('both clinic templates can have an IE head comment, async script and nested menu',()=>{
+ assert.equal(f(clinicPage,page,image),pin);
+ for(const changed of [clinicPage.replace('html5shiv.js','other.js'),clinicPage.replace('async src','async async src'),clinicPage.replace('<ul><li>門診','<li>門診'),clinicPage.replace('消息',img),clinicPage.replace('<![endif]',img+'<![endif]')]){
+  assert.throws(()=>f(changed,page,image),/PUBLIC_BASELINE_DRIFT/);
+ }
+});

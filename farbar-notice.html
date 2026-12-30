@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>最新公告</title>
+<style>
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#e6f1f0;color:#17303f;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+#card{position:absolute;top:4%;bottom:4%;left:5%;right:5%;background:#fff;border:3px solid #3d6f73;border-radius:18px;overflow:hidden}
+#in{padding:6% 7%}
+h1{margin:0 0 .5em;font-size:1.5em;line-height:1.2;color:#2f6266;text-align:center}
+.n{white-space:pre-line;line-height:1.5;font-weight:bold;word-wrap:break-word;padding:.5em .7em;margin:0 0 .6em;background:#fff4d6;border-left:.25em solid #e3b341}
+ul{margin:.8em 0 0;padding:0 0 0 1.2em;line-height:1.6;color:#234a73;font-weight:bold}
+</style></head><body>
+<div id="card"><div id="in"><h1>最新公告</h1><div id="list"></div>
+<ul><li>停車需登記</li><li>懷孕需先告知醫護</li><li>離開前記得領取健保卡</li></ul></div></div>
+<script>
+// 讀「晉安官網公告表」已發布的 CSV，規則與官網 time.html 相同：院別＋起訖日期。舊機種也能跑，只用 ES5。
+(function(){
+var SRC='https://docs.google.com/spreadsheets/d/e/2PACX-1vSBI4UzZWjvf6_rsp1f7OWVMPGfHm1MvdEojZggXNxW3NFQEEyoKVwVg8-5JAgt9F1M9sFhq14erpCz/pub?gid=0&single=true&output=csv';
+var SITE=/[?&]clinic=yi(&|$)/.test(location.search)?'毅安':/[?&]clinic=jin(&|$)/.test(location.search)?'晉安':'';
+var list=document.getElementById('list'),card=document.getElementById('card'),inner=document.getElementById('in'),rows=[];
+function two(n){return (n<10?'0':'')+n}
+function day(s){var m=String(s||'').replace(/^\s+|\s+$/g,'').match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);return m?m[1]+'-'+two(+m[2])+'-'+two(+m[3]):''}
+function table(t){var out=[[]],c='',q=false,i,ch;t=t.replace(/\r/g,'').replace(/^\ufeff/,'');
+for(i=0;i<t.length;i++){ch=t.charAt(i);if(q){if(ch!=='"')c+=ch;else if(t.charAt(i+1)==='"'){c+=ch;i++}else q=false}
+else if(ch==='"')q=true;else if(ch===','){out[out.length-1].push(c);c=''}else if(ch==='\n'){out[out.length-1].push(c);c='';out.push([])}else c+=ch}
+out[out.length-1].push(c);var h=out.shift(),at=[],names=['內容','開始日期','結束日期','院別'],j,k;
+for(j=0;j<4;j++){at[j]=-1;for(k=0;k<h.length;k++)if(h[k].replace(/\s/g,'')===names[j])at[j]=k;if(at[j]<0)throw Error('columns')}
+var r=[];for(j=0;j<out.length;j++)r.push({t:String(out[j][at[0]]||'').replace(/^\s+|\s+$/g,''),a:day(out[j][at[1]]),b:day(out[j][at[2]]),s:String(out[j][at[3]]||'').replace(/\s/g,'')});return r}
+function draw(){var d=new Date(new Date().getTime()+288e5),now=d.getUTCFullYear()+'-'+two(d.getUTCMonth()+1)+'-'+two(d.getUTCDate()),on=[],i,e;
+for(i=0;i<rows.length;i++){var r=rows[i];if(r.t&&r.a&&r.b&&(r.s===SITE||r.s==='兩院')&&r.a<=now&&now<=r.b)on.push(r)}
+on.sort(function(x,y){return x.a<y.a?-1:x.a>y.a?1:0});list.innerHTML='';
+for(i=0;i<on.length;i++){e=document.createElement('div');e.className='n';e.appendChild(document.createTextNode(on[i].t));list.appendChild(e)}
+var f=Math.round(window.innerWidth/14);do{inner.style.fontSize=f+'px';f--}while(inner.offsetHeight>card.clientHeight&&f>10)}
+function load(){var x=new XMLHttpRequest();x.open('GET',SRC+'&t='+new Date().getTime());x.timeout=25000;
+x.onload=function(){if(x.status===200)try{rows=table(x.responseText)}catch(e){}draw()};x.onerror=x.ontimeout=draw;x.send()}
+draw();load();setInterval(draw,60000);setInterval(load,300000);window.onresize=draw;
+})();
+</script></body></html>

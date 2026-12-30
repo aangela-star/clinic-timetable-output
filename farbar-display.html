@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>雙院門診時間</title>
+<style>
+  html, body, img { width:100%; height:100%; margin:0; overflow:hidden }
+  body { background:white; color:#134756; font: 4vmin system-ui; display:grid; place-items:center }
+  img { position:absolute; inset:0; object-fit:contain }
+  aside { position:absolute; bottom:0; background:#fff2ce; text-align:center; width:100% }
+  header, footer { display:none }
+  aside { z-index:2 }
+  @media (max-aspect-ratio: 3/5) {
+    header, footer { position:absolute; z-index:1; left:0; width:100%; display:grid; place-items:center }
+    header { top:0; height:9%; background:#086763; color:white; font-size:5vmin; font-weight:bold }
+    footer { bottom:0; height:8%; font-size:3.2vmin; background:#e6f4f2 }
+    aside { height:8%; line-height:14vmin }
+  }
+</style>
+<body>
+<header></header>
+<footer></footer>
+<main role="status">正在載入雙院門診時間…</main>
+<aside hidden>連線異常，門診時間請向櫃檯確認</aside>
+<script>
+  // Trial mirror of an already published image. No draft access or publish action.
+  const clinic = new URLSearchParams(location.search).get('clinic')
+  const channel = clinic === 'jin' ? 'jinan-website' : clinic === 'yi' ? 'yian-website' : null
+  const message = document.querySelector('main')
+  const warning = document.querySelector('aside')
+  if (channel) document.querySelector('header').textContent = (clinic === 'yi' ? '毅安診所' : '晉安復健科診所') + '｜雙院門診時間'
+  let current, retry, loading = false
+  async function refresh() {
+    if (loading || !channel || document.hidden) return
+    clearTimeout(retry)
+    loading = true
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 25000)
+    let url
+    try {
+      const response = await fetch('/api/publish-image?channel=' + channel, {
+        cache:'no-store', credentials:'omit', signal:controller.signal
+      })
+      if (!response.ok || response.headers.get('content-type') !== 'image/png') throw Error()
+      const image = new Image()
+      image.alt = '雙院門診時間'
+      image.src = url = URL.createObjectURL(await response.blob())
+      await image.decode()
+      if (current) {
+        current.replaceWith(image)
+        URL.revokeObjectURL(current.src)
+      } else document.body.append(image)
+      current = image
+      document.querySelector('footer').textContent = '本次讀取時間　' + new Date().toLocaleTimeString('zh-TW', {timeZone:'Asia/Taipei', hour12:false})
+      warning.hidden = message.hidden = true
+      retry = setTimeout(refresh, 300000)
+    } catch {
+      if (url) URL.revokeObjectURL(url)
+      if (current) {
+        warning.hidden = false
+        document.querySelector('footer').textContent = ''
+      } else message.textContent = '門診表載入失敗，請向櫃檯確認'
+      retry = setTimeout(refresh, 30000)
+    } finally {
+      clearTimeout(timeout)
+      loading = false
+    }
+  }
+  if (!channel) message.textContent = '請指定門診表院別'
+  else {
+    window.addEventListener('online', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    refresh()
+  }
+</script>
+</body>
+</html>
